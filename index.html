@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahmudul Karim — Mission Control | Demo 10</title>
+<meta name="description" content="DEMO: Mahmudul Karim, founder and business consultant in Dhaka, as a mission-control analytics dashboard. Fictional numbers.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#060d1d;--panel:#0b1730;--panel2:#0e1f3f;--line:#1d3560;--cyan:#35e0ff;--amber:#ffb02e;--text:#e8f2ff;--muted:#93a9c9;--green:#3ddc84;--red:#ff6b6b}
+html{scroll-behavior:smooth}
+body{font-family:Arial,Helvetica,sans-serif;background:radial-gradient(900px 500px at 80% -5%,#12305f,transparent 60%),var(--navy);color:var(--text);font-size:16px;line-height:1.6;overflow-x:hidden;padding-bottom:78px}
+.mono,.num{font-family:ui-monospace,'Courier New',monospace;font-variant-numeric:tabular-nums}
+a{color:var(--cyan)}button{font:inherit;cursor:pointer}
+.wrap{width:min(1180px,100% - 32px);margin-inline:auto}
+.statusbar{background:#040916;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:.8rem}
+.statusbar .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;min-height:44px;padding-block:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.dot.g{background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.8s infinite}
+.dot.c{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.dot.a{background:var(--amber);box-shadow:0 0 10px var(--amber);animation:pulse 2.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#clock{color:var(--cyan);margin-left:auto}
+header{position:sticky;top:0;z-index:40;background:rgba(6,13,29,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.logo{color:var(--text);text-decoration:none;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.logo span{color:var(--cyan)}
+.navlinks{display:none;gap:8px}
+.navlinks a{color:var(--muted);text-decoration:none;padding:12px 10px;font-size:.9rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:700;border:1px solid var(--cyan)}
+.btn.cyan{background:var(--cyan);color:#03202b}.btn.amber{background:var(--amber);border-color:var(--amber);color:#2b1a00}
+.btn.ghost{background:transparent;color:var(--cyan)}
+.hero{padding:34px 0 8px}
+.herogrid{display:grid;grid-template-columns:1fr;gap:22px;align-items:stretch}
+.eyebrow{font-family:ui-monospace,monospace;font-size:.78rem;letter-spacing:.26em;text-transform:uppercase;color:var(--amber)}
+h1{font-size:clamp(2.3rem,9vw,4.4rem);line-height:1.04;margin:12px 0}
+h1 span{color:var(--cyan)}
+.lede{color:var(--muted);max-width:56ch;font-size:1.05rem}
+.herocta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.globePanel{background:linear-gradient(165deg,var(--panel2),#071228);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(53,224,255,.25)}
+.globeHead{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.globeHead b{color:var(--cyan)}
+#globeCanvas{display:block;width:100%;height:clamp(340px,78vw,520px)}
+section{padding:38px 0}
+h2{font-size:clamp(1.8rem,6.5vw,2.8rem);line-height:1.12;margin:10px 0 10px}
+h2 span{color:var(--cyan)}
+.sub{color:var(--muted);max-width:64ch}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--cyan);border-radius:12px;padding:18px 16px}
+.kpi:nth-child(2){border-top-color:var(--amber)}.kpi:nth-child(4){border-top-color:var(--green)}
+.kpi .label{font-family:ui-monospace,monospace;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.kpi .value{font-family:ui-monospace,monospace;font-size:clamp(1.7rem,7vw,2.5rem);line-height:1.15;color:#fff}
+.kpi .delta{font-family:ui-monospace,monospace;font-size:.85rem;color:var(--green)}
+.kpi .delta.down{color:var(--amber)}
+.panels{display:grid;grid-template-columns:1fr;gap:16px;margin-top:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 18px;min-width:0}
+.panel h3{font-size:1.15rem;margin-bottom:4px}
+.panel .hint{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+canvas.chart{display:block;width:100%;height:260px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{font-family:ui-monospace,monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+td{padding:13px 6px;border-bottom:1px solid #14264a;vertical-align:middle}
+td .num{color:var(--cyan)}
+.pill{display:inline-block;padding:4px 11px;border-radius:999px;font-family:ui-monospace,monospace;font-size:.74rem;white-space:nowrap}
+.pill.ok{background:rgba(61,220,132,.14);color:var(--green);border:1px solid var(--green)}
+.pill.warn{background:rgba(255,176,46,.13);color:var(--amber);border:1px solid var(--amber)}
+.pill.info{background:rgba(53,224,255,.12);color:var(--cyan);border:1px solid var(--cyan)}
+.bar{height:8px;background:#12264a;border-radius:99px;overflow:hidden;min-width:52px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px}
+.world{width:100%;height:auto;display:block}
+.alert{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;padding:14px;margin-bottom:12px;background:#0a1834}
+.alert.crit{border-left-color:var(--red)}.alert.ok{border-left-color:var(--green)}
+.alert p{flex:1;font-size:.95rem}.alert small{color:var(--muted);font-family:ui-monospace,monospace}
+.ack{min-height:48px;min-width:48px;padding:10px 14px;border-radius:8px;border:1px solid var(--cyan);background:transparent;color:var(--cyan)}
+.alert.done{opacity:.45}
+.services{display:grid;grid-template-columns:1fr;gap:16px;margin-top:22px}
+.svc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 20px}
+.svc .code{font-family:ui-monospace,monospace;color:var(--amber);font-size:.8rem;letter-spacing:.2em}
+.svc h3{font-size:1.35rem;margin:8px 0}.svc p,.svc li{color:var(--muted)}
+.svc ul{padding-left:20px;margin-top:10px}.svc li{padding:4px 0}
+.steps{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px;counter-reset:step}
+.step{border:1px dashed var(--line);border-radius:12px;padding:20px}
+.step b{font-family:ui-monospace,monospace;color:var(--cyan)}
+.step p{color:var(--muted)}
+.cta{background:linear-gradient(150deg,#0e2a55,#071228);border:1px solid var(--cyan);border-radius:18px;padding:30px 22px;text-align:center}
+.cta p{color:var(--muted);max-width:56ch;margin:0 auto}
+footer{border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:.94rem}
+.demo{display:inline-block;border:1px solid var(--amber);color:var(--amber);padding:4px 12px;border-radius:999px;font-family:ui-monospace,monospace;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;margin-top:12px}
+.stickycta{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;gap:10px}
+.stickycta a{flex:1;min-height:56px;display:flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none;font-weight:700}
+.stickycta .wa{background:#1faa55;color:#fff}.stickycta .rep{background:var(--cyan);color:#03202b}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media(min-width:760px){
+ body{padding-bottom:0}.stickycta{display:none}.navlinks{display:flex}
+ .kpis{grid-template-columns:repeat(4,1fr)}
+ .panels.two{grid-template-columns:1fr 1fr}
+ .services{grid-template-columns:repeat(3,1fr)}
+ .steps{grid-template-columns:repeat(4,1fr)}
+}
+@media(min-width:980px){.herogrid{grid-template-columns:1.05fr .95fr}}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}
+}
+
+/* WOW 10: drag-rotate globe, live ticks, alert pulse */
+#globeCanvas{touch-action:pan-y;cursor:grab}
+#globeCanvas:active{cursor:grabbing}
+.globeHead .draghint{color:var(--amber)}
+.kpi{position:relative;overflow:hidden}
+.kpi.tick-flash{animation:tickFlash .8s ease-out}
+.kpi .tickdir{position:absolute;top:10px;right:12px;font-family:ui-monospace,monospace;font-size:.78rem;color:var(--green);opacity:0;pointer-events:none}
+.kpi.tick-flash .tickdir{animation:tickDir .9s ease-out}
+@keyframes tickFlash{0%{box-shadow:inset 0 0 0 2px rgba(53,224,255,.9),0 0 26px rgba(53,224,255,.35)}100%{box-shadow:none}}
+@keyframes tickDir{0%{opacity:0;transform:translateY(6px)}30%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.alert.crit:not(.done){animation:alertPulse 1.9s ease-in-out infinite}
+@keyframes alertPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,0)}50%{box-shadow:0 0 0 3px rgba(255,107,107,.45),0 0 30px rgba(255,107,107,.28)}}
+.alert.ping{animation:alertPing .9s ease-out}
+@keyframes alertPing{0%{transform:translateX(0)}25%{transform:translateX(5px)}55%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.alert.crit:not(.done),.alert.ping,.kpi.tick-flash,.kpi.tick-flash .tickdir{animation:none}}
+
+</style>
+</head>
+<body>
+<div class="statusbar"><div class="wrap">
+<span><span class="dot g"></span>SYSTEMS NOMINAL</span>
+<span><span class="dot c"></span>DHAKA HQ · DEMO</span>
+<span><span class="dot a"></span>2 ALERTS OPEN</span>
+<span id="clock" aria-label="Current time in Dhaka">--:--:--</span>
+</div></div>
+
+<header><div class="wrap nav">
+<a class="logo" href="#top">MAHMUDUL <span>KARIM</span> · OPS</a>
+<nav class="navlinks" aria-label="Main">
+<a href="#kpis">KPIs</a><a href="#charts">Charts</a><a href="#ops">Operations</a><a href="#services">Engagements</a>
+</nav>
+<a class="btn ghost" href="https://wa.me/8801000000000?text=Hello%20Mahmudul%20(DEMO)" target="_blank" rel="noopener" style="min-height:48px;padding:10px 18px">WhatsApp</a>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap herogrid">
+<div>
+<p class="eyebrow">Founder &amp; Business Consultant · Dhaka — Demo</p>
+<h1>Your business,<br>on one <span>command deck.</span></h1>
+<p class="lede">I help small businesses organise sales, stock and team operations into one clear system — then run it like mission control: every number visible, every alert owned, every week reviewed. All figures here are fictional demo data.</p>
+<div class="herocta">
+<a class="btn cyan" href="#ops">Open the operations board</a>
+<a class="btn amber" href="https://wa.me/8801000000000?text=Hello%20Mahmudul%20(DEMO)%20I%20want%20an%20ops%20review" target="_blank" rel="noopener">Request a report</a>
+</div>
+<p class="mono" style="color:var(--muted);margin-top:20px;font-size:.88rem">▸ SALES · STOCK · TEAM · CASH — ONE SCREEN, NO GUESSING</p>
+</div>
+<div class="globePanel">
+<div class="globeHead"><span><b>● LIVE FEED</b> · GLOBAL OPS</span><span class="draghint">⟲ DRAG TO ROTATE</span><span>DEMO TELEMETRY</span></div>
+<canvas id="globeCanvas" role="img" aria-label="Animated holographic 3D globe of glowing dots with orbit rings, centred on Dhaka"></canvas>
+</div>
+</div></div>
+
+<section id="kpis"><div class="wrap">
+<p class="eyebrow">Telemetry · Demo Numbers</p>
+<h2>Key indicators, <span>counted live.</span></h2>
+<div class="kpis">
+<div class="kpi"><p class="label">Monthly revenue (demo)</p><p class="value num" data-count="1840000" data-prefix="৳">৳0</p><p class="delta">▲ 12.4% vs last month</p></div>
+<div class="kpi"><p class="label">Orders fulfilled</p><p class="value num" data-count="3264">0</p><p class="delta">▲ 8.1% · 98.2% on time</p></div>
+<div class="kpi"><p class="label">Stock accuracy</p><p class="value num" data-count="97" data-suffix="%">0%</p><p class="delta">▲ 3 pts after audit</p></div>
+<div class="kpi"><p class="label">Open alerts</p><p class="value num" data-count="2">0</p><p class="delta down">▼ from 9 last week</p></div>
+</div>
+</div></section>
+
+<section id="charts"><div class="wrap">
+<p class="eyebrow">Flight Data</p>
+<h2>Charts the team <span>actually reads.</span></h2>
+<p class="sub">Drawn live in your browser from demo data — the same way a real engagement dashboard would render your sales and cash trend every morning.</p>
+<div class="panels two">
+<div class="panel"><h3>Revenue by month</h3><p class="hint">Demo ৳ lakh · Jan–Jun</p><canvas class="chart" id="barChart" role="img" aria-label="Bar chart of demo monthly revenue rising from January to June"></canvas></div>
+<div class="panel"><h3>Weekly orders trend</h3><p class="hint">Demo orders · last 12 weeks</p><canvas class="chart" id="lineChart" role="img" aria-label="Line chart of demo weekly orders trending upward"></canvas></div>
+</div>
+</div></section>
+
+<section id="ops"><div class="wrap">
+<p class="eyebrow">Operations Board</p>
+<h2>Every mission, <span>one status.</span></h2>
+<div class="panels two">
+<div class="panel">
+<h3>Active operations</h3><p class="hint">Demo projects · updated by the clock above</p>
+<table>
+<thead><tr><th>Operation</th><th>Status</th><th>Progress</th><th>Owner</th></tr></thead>
+<tbody>
+<tr><td>Stock audit — Uttara<br><span class="num">OPS-101</span></td><td><span class="pill ok">ON TRACK</span></td><td><div class="bar"><i style="width:82%"></i></div><span class="num">82%</span></td><td class="num">MK</td></tr>
+<tr><td>Sales pipeline reset<br><span class="num">OPS-102</span></td><td><span class="pill info">IN REVIEW</span></td><td><div class="bar"><i style="width:64%"></i></div><span class="num">64%</span></td><td class="num">SR</td></tr>
+<tr><td>Delivery SLA fix<br><span class="num">OPS-103</span></td><td><span class="pill warn">AT RISK</span></td><td><div class="bar"><i style="width:41%"></i></div><span class="num">41%</span></td><td class="num">TA</td></tr>
+<tr><td>Team roster system<br><span class="num">OPS-104</span></td><td><span class="pill ok">ON TRACK</span></td><td><div class="bar"><i style="width:93%"></i></div><span class="num">93%</span></td><td class="num">MK</td></tr>
+<tr><td>Cash-flow dashboard<br><span class="num">OPS-105</span></td><td><span class="pill info">QUEUED</span></td><td><div class="bar"><i style="width:18%"></i></div><span class="num">18%</span></td><td class="num">NR</td></tr>
+</tbody></table>
+</div>
+<div>
+<div class="panel" style="margin-bottom:16px">
+<h3>Dhaka → world</h3><p class="hint">Demo client &amp; supplier nodes</p>
+<svg class="world" viewBox="0 0 520 250" role="img" aria-label="Stylised dotted world map with Dhaka highlighted and routes to other cities">
+<defs><radialGradient id="halo"><stop offset="0" stop-color="#ffb02e" stop-opacity=".55"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs>
+<g fill="#2b5ea8">
+<circle cx="70" cy="80" r="3"/><circle cx="95" cy="65" r="3"/><circle cx="120" cy="85" r="3"/><circle cx="100" cy="115" r="3"/><circle cx="135" cy="130" r="3"/><circle cx="150" cy="170" r="3"/><circle cx="165" cy="200" r="3"/>
+<circle cx="240" cy="60" r="3"/><circle cx="260" cy="80" r="3"/><circle cx="250" cy="115" r="3"/><circle cx="270" cy="150" r="3"/><circle cx="285" cy="185" r="3"/>
+<circle cx="320" cy="65" r="3"/><circle cx="345" cy="85" r="3"/><circle cx="400" cy="70" r="3"/><circle cx="430" cy="95" r="3"/><circle cx="450" cy="130" r="3"/><circle cx="470" cy="185" r="3"/><circle cx="330" cy="130" r="3"/>
+</g>
+<g fill="none" stroke="#35e0ff" stroke-width="1.6" stroke-dasharray="5 5" opacity=".85">
+<path d="M358 108 Q300 40 252 72"/><path d="M358 108 Q410 55 438 92"/><path d="M358 108 Q420 150 468 182"/><path d="M358 108 Q300 95 262 118"/>
+</g>
+<circle cx="358" cy="108" r="26" fill="url(#halo)"/>
+<circle cx="358" cy="108" r="6" fill="#ffb02e"/><circle cx="252" cy="72" r="4" fill="#35e0ff"/>
+<circle cx="438" cy="92" r="4" fill="#35e0ff"/><circle cx="468" cy="182" r="4" fill="#35e0ff"/><circle cx="262" cy="118" r="4" fill="#35e0ff"/>
+<g font-family="monospace" font-size="13" fill="#e8f2ff">
+<text x="330" y="92">DHAKA</text><text x="228" y="58">LONDON</text><text x="420" y="80">TOKYO</text><text x="428" y="212">SYDNEY</text><text x="222" y="142">DUBAI</text>
+</g></svg>
+</div>
+<div class="panel">
+<h3>Alerts feed</h3><p class="hint">Tap ACK to acknowledge — demo only</p>
+<div id="alerts">
+<div class="alert crit"><p><strong>Stock low:</strong> 3 SKUs below reorder point at Uttara.<br><small>ALERT-221 · 09:14 DHAKA</small></p><button class="ack">ACK</button></div>
+<div class="alert"><p><strong>Delivery SLA:</strong> 6 orders nearing late threshold.<br><small>ALERT-220 · 08:47 DHAKA</small></p><button class="ack">ACK</button></div>
+<div class="alert ok"><p><strong>Weekly report ready:</strong> revenue, stock and team summary compiled.<br><small>ALERT-219 · 08:00 DHAKA</small></p><button class="ack">ACK</button></div>
+</div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section id="services"><div class="wrap">
+<p class="eyebrow">Engagements</p>
+<h2>Three ways to <span>board the deck.</span></h2>
+<div class="services">
+<div class="svc"><p class="code">MISSION 01</p><h3>Ops Audit</h3><p>A two-week scan of sales, stock, cash and team routines. You get a ranked fault list with owners and fixes.</p><ul><li>Process &amp; data audit</li><li>Fault → root → fix report</li><li>90-day priority plan</li></ul></div>
+<div class="svc"><p class="code">MISSION 02</p><h3>Systems Build</h3><p>Dashboards, SOPs and simple tools your team will actually use — built around how the business already works.</p><ul><li>Sales / stock / cash dashboard</li><li>SOPs and checklists</li><li>Team training sessions</li></ul></div>
+<div class="svc"><p class="code">MISSION 03</p><h3>Fractional COO</h3><p>A weekly command rhythm: review the numbers, clear the alerts, set the next mission. Founder-level, part-time.</p><ul><li>Weekly ops review</li><li>KPI and alert ownership</li><li>Quarterly strategy reset</li></ul></div>
+</div>
+<div class="steps">
+<div class="step"><b>STEP 01</b><h3>Scan</h3><p>We map how work really flows today — not how the org chart says it should.</p></div>
+<div class="step"><b>STEP 02</b><h3>Instrument</h3><p>The five numbers that matter go on one screen, updated without heroics.</p></div>
+<div class="step"><b>STEP 03</b><h3>Stabilise</h3><p>Alerts get owners, stock gets counted, cash gets forecast. Boring, in the best way.</p></div>
+<div class="step"><b>STEP 04</b><h3>Scale</h3><p>With the deck calm, growth stops being chaos and starts being a plan.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap"><div class="cta">
+<p class="eyebrow">Transmission</p>
+<h2>Get your first <span>ops report.</span></h2>
+<p>Send one message with your business type and team size. You will get back the exact audit checklist I would run — demo placeholder number, replace before launch.</p>
+<div class="herocta" style="justify-content:center">
+<a class="btn amber" href="https://wa.me/8801000000000?text=Hello%20Mahmudul%20(DEMO)%20send%20me%20the%20ops%20report%20checklist" target="_blank" rel="noopener">WhatsApp the deck</a>
+<a class="btn ghost" href="#kpis">Review the numbers again</a>
+</div>
+</div></div></section>
+</main>
+
+<footer><div class="wrap">
+<p><strong style="color:var(--text)">Mahmudul Karim</strong> — founder &amp; business consultant, Dhaka. A mission-control reframing of a consulting portfolio.</p>
+<span class="demo">Demo · Fictional numbers &amp; projects</span>
+<p style="margin-top:14px">© Demo 10 · Command Deck. Replace name, metrics, projects and WhatsApp number before any real use.</p>
+</div></footer>
+
+<div class="stickycta">
+<a class="rep" href="#ops">Operations</a>
+<a class="wa" href="https://wa.me/8801000000000?text=Hello%20Mahmudul%20(DEMO)" target="_blank" rel="noopener">WhatsApp</a>
+</div>
+
+<script>
+"use strict";
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function fitCanvas(cv){
+ var r=cv.getBoundingClientRect();if(!r.width)return null;
+ var dpr=Math.min(window.devicePixelRatio||1,2);
+ cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+ var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ return {ctx:ctx,w:r.width,h:r.height,dpr:dpr};
+}
+/* Live Dhaka clock */
+function tickClock(){
+ try{
+  document.getElementById("clock").textContent=
+   new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour12:false})+" DHAKA";
+ }catch(e){
+  document.getElementById("clock").textContent=new Date().toLocaleTimeString("en-GB",{hour12:false});
+ }
+}
+tickClock();setInterval(tickClock,1000);
+/* KPI count-up */
+document.querySelectorAll("[data-count]").forEach(function(el){
+ var target=+el.dataset.count,prefix=el.dataset.prefix||"",suffix=el.dataset.suffix||"";
+ function show(v){el.textContent=prefix+Math.round(v).toLocaleString("en-IN")+suffix;}
+ if(reduced){show(target);return;}
+ var start=null;
+ function step(ts){
+  if(!start)start=ts;
+  var p=Math.min(1,(ts-start)/1400),e=1-Math.pow(1-p,3);
+  show(target*e);if(p<1)requestAnimationFrame(step);
+ }
+ requestAnimationFrame(step);
+});
+/* Alerts acknowledge */
+document.querySelectorAll(".ack").forEach(function(btn){
+ btn.addEventListener("click",function(){
+  btn.closest(".alert").classList.add("done");
+  btn.textContent="ACKED";btn.disabled=true;
+ });
+});
+/* Charts — canvas, DPR-aware, redrawn on resize */
+var barData=[9.2,10.8,10.1,13.4,15.9,18.4],barLabels=["JAN","FEB","MAR","APR","MAY","JUN"];
+var lineData=[412,448,431,502,540,521,588,624,601,668,712,764];
+function drawBar(progress){
+ var f=fitCanvas(document.getElementById("barChart"));if(!f)return;
+ var ctx=f.ctx,w=f.w,h=f.h,pad=34,max=20,bw=(w-pad*2)/barData.length;
+ ctx.clearRect(0,0,w,h);
+ ctx.strokeStyle="#1d3560";ctx.fillStyle="#93a9c9";ctx.font="11px monospace";ctx.lineWidth=1;
+ for(var g=0;g<=4;g++){var y=h-28-(h-56)*g/4;
+  ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-10,y);ctx.stroke();
+  ctx.fillText(String(g*5),8,y+4);}
+ barData.forEach(function(v,i){
+  var bh=(h-56)*(v/max)*progress,x=pad+i*bw+bw*0.18,y=h-28-bh;
+  var grad=ctx.createLinearGradient(0,y,0,h-28);
+  grad.addColorStop(0,i===barData.length-1?"#ffb02e":"#35e0ff");
+  grad.addColorStop(1,"rgba(53,224,255,0.15)");
+  ctx.fillStyle=grad;ctx.fillRect(x,y,bw*0.64,bh);
+  ctx.fillStyle="#e8f2ff";ctx.fillText(v.toFixed(1),x+bw*0.08,y-6);
+  ctx.fillStyle="#93a9c9";ctx.fillText(barLabels[i],x+bw*0.1,h-10);
+ });
+}
+function drawLine(progress){
+ var f=fitCanvas(document.getElementById("lineChart"));if(!f)return;
+ var ctx=f.ctx,w=f.w,h=f.h,pad=38,max=850,min=350;
+ function X(i){return pad+(w-pad-16)*i/(lineData.length-1);}
+ function Y(v){return h-30-(h-60)*(v-min)/(max-min);}
+ ctx.clearRect(0,0,w,h);
+ ctx.strokeStyle="#1d3560";ctx.fillStyle="#93a9c9";ctx.font="11px monospace";
+ for(var g=0;g<=4;g++){var v=min+(max-min)*g/4,y=Y(v);
+  ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-10,y);ctx.stroke();
+  ctx.fillText(String(Math.round(v)),4,y+4);}
+ var upto=Math.max(2,Math.ceil(lineData.length*progress));
+ var area=ctx.createLinearGradient(0,20,0,h-30);
+ area.addColorStop(0,"rgba(53,224,255,0.35)");area.addColorStop(1,"rgba(53,224,255,0)");
+ ctx.beginPath();ctx.moveTo(X(0),Y(lineData[0]));
+ for(var i=1;i<upto;i++)ctx.lineTo(X(i),Y(lineData[i]));
+ ctx.lineTo(X(upto-1),h-30);ctx.lineTo(X(0),h-30);ctx.closePath();
+ ctx.fillStyle=area;ctx.fill();
+ ctx.beginPath();ctx.moveTo(X(0),Y(lineData[0]));
+ for(var j=1;j<upto;j++)ctx.lineTo(X(j),Y(lineData[j]));
+ ctx.strokeStyle="#35e0ff";ctx.lineWidth=2.5;ctx.stroke();
+ lineData.slice(0,upto).forEach(function(v,k){
+  ctx.beginPath();ctx.arc(X(k),Y(v),k===upto-1?5:3,0,6.29);
+  ctx.fillStyle=k===upto-1?"#ffb02e":"#35e0ff";ctx.fill();
+ });
+ ctx.fillStyle="#93a9c9";ctx.fillText("W1",X(0)-6,h-10);ctx.fillText("W12",X(11)-12,h-10);
+}
+function drawCharts(p){drawBar(p);drawLine(p);}
+if(reduced){drawCharts(1);}
+else{
+ var cStart=null;
+ (function anim(ts){
+  if(!cStart)cStart=ts;
+  var p=Math.min(1,(ts-cStart)/1000);
+  drawCharts(1-Math.pow(1-p,3));
+  if(p<1)requestAnimationFrame(anim);
+ })(performance.now());
+}
+var resizeTimer;
+window.addEventListener("resize",function(){
+ clearTimeout(resizeTimer);
+ resizeTimer=setTimeout(function(){drawCharts(1);},150);
+});
+</script>
+<script>
+"use strict";
+/* 3D scene: holographic point-globe with orbit rings — custom canvas 3D projection.
+   DPR capped at 2, fewer points on small screens, static frame for reduced motion. */
+(function(){
+var cv=document.getElementById("globeCanvas");if(!cv||!cv.getContext)return;
+var ctx=cv.getContext("2d");
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var W=0,H=0,raf=0,visible=true,tiltX=0,tiltY=0,t0=performance.now(),points=[];
+var dragAy=0,dragAx=0,velAy=0,globeDrag=false,lastPX=0,lastPY=0;
+function seed(){
+ var count=W<600?520:980;points=[];
+ var ga=Math.PI*(3-Math.sqrt(5));
+ for(var i=0;i<count;i++){
+  var y=1-(i/(count-1))*2,r=Math.sqrt(Math.max(0,1-y*y)),th=ga*i;
+  points.push([Math.cos(th)*r,y,Math.sin(th)*r]);
+ }
+}
+function resize(){
+ var r=cv.getBoundingClientRect();if(!r.width)return;
+ var dpr=Math.min(window.devicePixelRatio||1,2);
+ W=r.width;H=r.height;
+ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);seed();
+ if(reduced)draw(0.8);
+}
+function rot(p,ay,ax){
+ var cy=Math.cos(ay),sy=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax);
+ var x1=p[0]*cy+p[2]*sy,z1=-p[0]*sy+p[2]*cy;
+ return [x1,p[1]*cx-z1*sx,p[1]*sx+z1*cx];
+}
+function project(p,cx,cy,R){
+ var persp=3.2/(3.2-p[2]);
+ return [cx+p[0]*R*persp,cy-p[1]*R*persp,p[2],persp];
+}
+function latLon(lat,lon){
+ var la=lat*Math.PI/180,lo=lon*Math.PI/180;
+ return [Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)];
+}
+var cities=[
+ {name:"DHAKA",p:latLon(23.8,90.4),main:true},
+ {name:"LONDON",p:latLon(51.5,-0.1)},
+ {name:"DUBAI",p:latLon(25.2,55.3)},
+ {name:"TOKYO",p:latLon(35.7,139.7)},
+ {name:"SYDNEY",p:latLon(-33.9,151.2)}
+];
+function draw(t){
+ if(!W)return;
+ var cx=W/2,cy=H/2,R=Math.min(W,H)*0.36;
+ if(!globeDrag&&!reduced){dragAy+=velAy;velAy*=0.955;dragAx+=(0-dragAx)*0.018;}
+ var ay=t*0.32+tiltY+dragAy,ax=Math.max(-0.55,Math.min(1.35,0.42+tiltX+dragAx));
+ var bg=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.max(W,H)*0.72);
+ bg.addColorStop(0,"#10295a");bg.addColorStop(0.55,"#0a1a3d");bg.addColorStop(1,"#050e22");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ /* atmosphere glow + soft shadow base */
+ var glow=ctx.createRadialGradient(cx,cy,R*0.7,cx,cy,R*1.55);
+ glow.addColorStop(0,"rgba(53,224,255,0.20)");glow.addColorStop(1,"rgba(53,224,255,0)");
+ ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,R*1.55,0,6.29);ctx.fill();
+ ctx.save();ctx.translate(cx,cy+R*1.18);ctx.scale(1,0.18);ctx.translate(-cx,-(cy+R*1.18));
+ ctx.fillStyle="rgba(0,0,0,0.45)";ctx.beginPath();ctx.arc(cx,cy+R*1.18,R*0.85,0,6.29);ctx.fill();ctx.restore();
+ /* orbit rings (3D circles, depth-faded) */
+ var rings=[
+  {tilt:1.25,spin:t*0.5,color:"53,224,255",rad:1.28},
+  {tilt:1.05,spin:-t*0.35+2,color:"255,176,46",rad:1.42},
+  {tilt:1.45,spin:t*0.22+4,color:"61,220,132",rad:1.16}
+ ];
+ rings.forEach(function(ring){
+  for(var i=0;i<90;i++){
+   var a=i/90*Math.PI*2;
+   var p=rot([Math.cos(a)*ring.rad,0,Math.sin(a)*ring.rad],ring.spin,ring.tilt);
+   var s=project(p,cx,cy,R);
+   var depth=(p[2]/ring.rad+1)/2;
+   ctx.fillStyle="rgba("+ring.color+","+(0.12+0.75*depth)+")";
+   ctx.beginPath();ctx.arc(s[0],s[1],1+1.6*depth,0,6.29);ctx.fill();
+  }
+  /* orbiting satellite */
+  var sa=t*0.9+ring.spin;
+  var sp3=rot([Math.cos(sa)*ring.rad,0,Math.sin(sa)*ring.rad],ring.spin,ring.tilt);
+  var ss=project(sp3,cx,cy,R);
+  var sg=ctx.createRadialGradient(ss[0],ss[1],1,ss[0],ss[1],16);
+  sg.addColorStop(0,"rgba("+ring.color+",0.95)");sg.addColorStop(1,"rgba("+ring.color+",0)");
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(ss[0],ss[1],16,0,6.29);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ss[0],ss[1],2.6,0,6.29);ctx.fill();
+ });
+ /* sphere rim */
+ ctx.strokeStyle="rgba(53,224,255,0.35)";ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.arc(cx,cy,R,0,6.29);ctx.stroke();
+ /* dotted sphere, painter-sorted by depth */
+ var drawn=points.map(function(p){
+  var rp=rot(p,ay,ax);return project(rp,cx,cy,R);
+ }).sort(function(a,b){return a[2]-b[2];});
+ drawn.forEach(function(s){
+  var depth=(s[2]+1)/2;
+  ctx.fillStyle="rgba("+(depth>0.72?"170,240,255":"53,190,255")+","+(0.10+0.85*depth)+")";
+  ctx.beginPath();ctx.arc(s[0],s[1],0.7+1.9*depth,0,6.29);ctx.fill();
+ });
+ /* city markers + glowing arcs from Dhaka */
+ var dhaka=null,marks=[];
+ cities.forEach(function(c){
+  var rp=rot(c.p,ay,ax),s=project(rp,cx,cy,R);
+  marks.push({c:c,s:s,front:rp[2]>-0.15});
+  if(c.main)dhaka={s:s,front:rp[2]>-0.15};
+ });
+ if(dhaka&&dhaka.front){
+  marks.forEach(function(m){
+   if(m.c.main||!m.front)return;
+   var mx=(dhaka.s[0]+m.s[0])/2,my=(dhaka.s[1]+m.s[1])/2-R*0.38;
+   ctx.strokeStyle="rgba(255,176,46,0.75)";ctx.lineWidth=1.6;
+   ctx.setLineDash([5,5]);ctx.lineDashOffset=reduced?0:-t*26;
+   ctx.beginPath();ctx.moveTo(dhaka.s[0],dhaka.s[1]);
+   ctx.quadraticCurveTo(mx,my,m.s[0],m.s[1]);ctx.stroke();ctx.setLineDash([]);
+   var pp=reduced?0.5:(t*0.35+m.s[0]/900)%1;
+   var qx=(1-pp)*(1-pp)*dhaka.s[0]+2*(1-pp)*pp*mx+pp*pp*m.s[0];
+   var qy=(1-pp)*(1-pp)*dhaka.s[1]+2*(1-pp)*pp*my+pp*pp*m.s[1];
+   ctx.fillStyle="#ffd98a";ctx.beginPath();ctx.arc(qx,qy,3,0,6.29);ctx.fill();
+  });
+ }
+ marks.forEach(function(m){
+  if(!m.front)return;
+  var col=m.c.main?"255,176,46":"53,224,255";
+  var g=ctx.createRadialGradient(m.s[0],m.s[1],1,m.s[0],m.s[1],m.c.main?26:15);
+  g.addColorStop(0,"rgba("+col+",0.9)");g.addColorStop(1,"rgba("+col+",0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.s[0],m.s[1],m.c.main?26:15,0,6.29);ctx.fill();
+  ctx.fillStyle=m.c.main?"#ffb02e":"#bff3ff";
+  ctx.beginPath();ctx.arc(m.s[0],m.s[1],m.c.main?4.5:3,0,6.29);ctx.fill();
+  ctx.fillStyle="rgba(232,242,255,0.92)";ctx.font="700 11px monospace";
+  ctx.fillText(m.c.name,m.s[0]+9,m.s[1]-8);
+ });
+ /* scanline sweep */
+ if(!reduced){
+  var sy2=cy-R+((t*46)%(R*2));
+  ctx.fillStyle="rgba(53,224,255,0.10)";ctx.fillRect(cx-R,sy2,R*2,2);
+ }
+}
+function frame(now){
+ if(!visible){raf=0;return;}
+ draw((now-t0)/1000);raf=requestAnimationFrame(frame);
+}
+cv.addEventListener("pointerdown",function(e){
+ if(reduced)return;globeDrag=true;lastPX=e.clientX;lastPY=e.clientY;velAy=0;
+ try{cv.setPointerCapture(e.pointerId);}catch(err){}
+});
+cv.addEventListener("pointermove",function(e){
+ var r=cv.getBoundingClientRect();
+ tiltY=((e.clientX-r.left)/r.width-0.5)*0.6;
+ tiltX=((e.clientY-r.top)/r.height-0.5)*0.3;
+ if(globeDrag&&!reduced){
+  var dx=e.clientX-lastPX,dy=e.clientY-lastPY;lastPX=e.clientX;lastPY=e.clientY;
+  dragAy+=dx*0.009;velAy=dx*0.009;dragAx=Math.max(-0.85,Math.min(0.85,dragAx+dy*0.005));
+ }
+});
+["pointerup","pointercancel"].forEach(function(ev){cv.addEventListener(ev,function(){globeDrag=false;});});
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}
+ else if(visible&&!reduced&&!raf)raf=requestAnimationFrame(frame);
+});
+if("IntersectionObserver" in window){
+ new IntersectionObserver(function(en){
+  visible=en[0].isIntersecting;
+  if(visible&&!reduced&&!raf)raf=requestAnimationFrame(frame);
+ }).observe(cv);
+}
+if("ResizeObserver" in window)new ResizeObserver(resize).observe(cv);
+window.addEventListener("resize",resize);
+resize();
+if(!reduced)raf=requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* WOW 10 — live data ticks + alert pulse: every ~2.8s one KPI ticks by a
+   small believable demo amount with a flash + direction glyph, and the
+   un-ACKed critical alert pings. Ticks pause off-screen / tab-hidden and
+   never run under reduced-motion (numbers stay at their labelled values).
+   Alert counts are never ticked — only revenue/orders/accuracy. */
+(function(){
+"use strict";
+if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+var vals=[].slice.call(document.querySelectorAll("[data-count]"));
+var tickable=vals.slice(0,3); /* revenue, orders, accuracy */
+var base=tickable.map(function(el){return +el.dataset.count;});
+var cur=base.slice();
+tickable.forEach(function(el){
+ var tag=document.createElement("span");tag.className="tickdir";tag.setAttribute("aria-hidden","true");
+ el.closest(".kpi").appendChild(tag);
+});
+var kpiSection=document.getElementById("kpis"),onScreen=true,idx=0;
+if("IntersectionObserver" in window&&kpiSection)
+ new IntersectionObserver(function(en){onScreen=en[0].isIntersecting;}).observe(kpiSection);
+function fmt(el,v){return (el.dataset.prefix||"")+Math.round(v).toLocaleString("en-IN")+(el.dataset.suffix||"");}
+setInterval(function(){
+ if(document.hidden||!onScreen)return;
+ var i=idx++%tickable.length,el=tickable[i];
+ var step=i===0?Math.round((Math.random()*0.9+0.2)*10000):i===1?Math.round(Math.random()*7+1):1;
+ if(i===2&&cur[i]>=99)return;
+ cur[i]=Math.min(base[i]*1.06,cur[i]+step);
+ el.textContent=fmt(el,cur[i]);
+ var kpi=el.closest(".kpi"),tag=kpi.querySelector(".tickdir");
+ tag.textContent="▲ +"+(i===0?("৳"+step.toLocaleString("en-IN")):step+(i===2?" pt":""));
+ kpi.classList.remove("tick-flash");void kpi.offsetWidth;kpi.classList.add("tick-flash");
+ var crit=document.querySelector(".alert.crit:not(.done)");
+ if(crit&&idx%2===0){crit.classList.remove("ping");void crit.offsetWidth;crit.classList.add("ping");}
+},2800);
+})();
+</script>
+</body>
+</html>
