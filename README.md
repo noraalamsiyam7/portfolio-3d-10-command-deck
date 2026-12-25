@@ -1,6 +1,6 @@
 # Portfolio Demo 10 — Command Deck (Mission Control Analytics Redesign)
 
-Serial **10**. This is a complete redesign that **replaces the previous same-template version** of this serial. Local only — not published by this task.
+Serial **10**. This is a complete redesign that **replaces the previous same-template version** of this serial. Live: https://noraalamsiyam7.github.io/portfolio-3d-10-command-deck/
 
 ## NEW concept
 Founder/consultant **Mahmudul Karim, Dhaka**, presented as a **mission-control analytics dashboard**: live status bar, KPI telemetry, charts, an operations board, a Dhaka→world node map and an alerts feed. All numbers, projects and alerts are fictional and labelled **DEMO**.
